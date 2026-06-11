@@ -13,3 +13,4 @@ Thumbs.db
 .gitignore
 # JRE（自带运行时，不纳入版本控制）
 jre/pushed.txt
+pushed.txt
