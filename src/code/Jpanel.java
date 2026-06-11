@@ -18,6 +18,9 @@ public class Jpanel extends JPanel implements MouseListener {
     //创建人机模式标志位
     static Boolean computer = false;        //默认非人机
     int click[] = new int[2];       //存放人机获取的点击行列值
+    boolean learningInitialized = false;
+    int lastBlackEat = 0;
+    int lastWhiteEat = 0;
 
     //创建记录棋子的数据
     int clickrow = -1;      //创建当前点击的行，默认-1
@@ -121,6 +124,10 @@ int count = 0;
 
         //游戏结束
         if (chess.winLose() == 1 || chess.winLose() == 2) {
+            if (computer && learningInitialized) {
+                Computer.endGameAndLearn(chess.winLose(), chess.blackEat, chess.whiteEat);
+                learningInitialized = false;
+            }
             //更新排行榜数据
             Table.addDate(chess.step);
             Table.writeDate();
@@ -156,22 +163,34 @@ int count = 0;
 
         //人机下棋
         if(computer && chess.downChesser){
+            if (!learningInitialized) {
+                Computer.startNewGame(chess.blackEat, chess.whiteEat);
+                lastBlackEat = chess.blackEat;
+                lastWhiteEat = chess.whiteEat;
+                learningInitialized = true;
+            }
+
             Computer.xx = 0;
             Computer.yy = 0;
             System.out.println("开始调用人机吃子预判");
+
+            int blackEatBeforeMove = chess.blackEat;
+            int whiteEatBeforeMove = chess.whiteEat;
+
             click = Computer.computerPlayer(chessMap);
-                    //click = Computer.compterRandom(chessMap,0,0);      //黑棋用人机操控
-                    //chess.selectChess(chessMap, click[0], click[1]);     //更改棋子选中状态
-                    //chess.reBeforeClick();        //更新上一次点击的位置
-//            System.out.println("开始更新本次点击的位置");
-            chess.reNowClick(click[0], click[1], chessMap);       //更新本次点击的位置
-                    //chess.chessMove(chessMap);    //判断棋子是否需要移动
-//            System.out.println("开始调用吃子判断");
-            chess.eatChess(chessMap);       //判断吃子
-//            System.out.println("开始更改下棋方");
-                chess.downChesser = false;
-//            System.out.println("开始重绘");
-            repaint();      //棋子移动后，重新绘制
+
+            chess.reNowClick(click[0], click[1], chessMap);
+            chess.eatChess(chessMap);
+
+            if (chess.blackEat > blackEatBeforeMove) {
+                Computer.notifyAteChess();
+            }
+            if (chess.whiteEat > whiteEatBeforeMove) {
+                Computer.notifyGotEaten();
+            }
+
+            chess.downChesser = false;
+            repaint();
         }
     }
 
@@ -202,10 +221,16 @@ int count = 0;
 
         //进行判断，是否选中、移动棋子。只有点击下棋方的棋子或空位，才进行
         if ((chess.downChesser && chessMap[clickrow][clickcol] == 1) || (!chess.downChesser && chessMap[clickrow][clickcol] == 2) || chessMap[clickrow][clickcol] == 5) {
+            int whiteEatBefore = chess.whiteEat;
             chess.selectChess(chessMap, clickrow, clickcol);     //更改棋子选中状态
             chess.reBeforeClick();        //更新上一次点击的位置
             chess.reNowClick(clickrow, clickcol, chessMap);       //更新本次点击的位置
             chess.chessMove(chessMap);    //判断棋子是否需要移动
+
+            if (computer && chess.whiteEat > whiteEatBefore) {
+                Computer.notifyGotEaten();
+            }
+
             repaint();      //棋子移动后，重新绘制
         }
     }
